@@ -13,6 +13,12 @@ An interactive 3D anatomy explorer built with React, Three.js, and shadcn/ui. Ta
 - Isolate a selected structure and read its details.
 - Use compact controls and detail panels on mobile.
 
+## Living body
+
+After the atlas loads, select **Living body** for a resting human simulation. Choose Body, Chest, Heart or Lungs, drag to orbit, and scroll or pinch to zoom. Pause, change speed from 0.25× to 2×, or reset the clock and camera. Reduced motion starts paused. Choose Explorer or press Escape to return.
+
+The graphs show relative contraction and inflation, not ECG or clinical measurements. The model uses animated atlas structures and illustrative translucent lung surfaces around the airway branches. Timing, dimensions and movement are simplified for teaching.
+
 ## Run locally
 
 Requires Node.js 22.13 or newer. No API keys or accounts are needed.
@@ -28,6 +34,7 @@ Open http://localhost:3016. To build the static site, run `npm run build`; the o
 
 ```sh
 npm run check
+node --experimental-strip-types scripts/validate-physiology.mjs
 node scripts/validate-atlas.mjs
 node scripts/validate-interactions.mjs
 npm run build
