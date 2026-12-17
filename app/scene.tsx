@@ -7,6 +7,7 @@ import {createExplosionLayout} from './explosion-layout';
 import {decodeModelResponse} from './model-download';
 import {PointerTap} from './pointer-tap';
 import {SYSTEMS,type Atlas,type SceneState} from './anatomy';
+import {animalModel} from './animal';
 import {livingModel} from './living-model';
 import type {Lab} from './physiology';
 interface Props {lab?:Lab;atlas:Atlas;state:SceneState;onSelect:(id:string)=>void;onProgress:(n:number)=>void;onError:(s:string)=>void}
@@ -62,6 +63,7 @@ export default function AnatomyScene({lab,atlas,state,onSelect,onProgress,onErro
   };
   const mats=new Map(SYSTEMS.map(s=>[s.id,materialFor(s.id)]));
   const explorer=new T.Group();scene.add(explorer);
+  const models=new Map<Lab['species'],ReturnType<typeof livingModel>>();
   let living:ReturnType<typeof livingModel>|undefined, seconds=0, reported=-1, lastLab:Lab|undefined;
   let loaded=0;
   const loadChunk=async(ci:number)=>{
@@ -104,7 +106,12 @@ export default function AnatomyScene({lab,atlas,state,onSelect,onProgress,onErro
    if(disposed)return;frame=requestAnimationFrame(animate);const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05),s=latest.current;
    const lab=simulation.current;
    if(lab&&ready){
-    if(!living){living=livingModel(atlas,pickers);scene.add(living.root);}
+    if(living)living.root.visible=false;
+    living=models.get(lab.species);
+    if(!living){
+     living=lab.species==='Human'?livingModel(atlas,pickers):animalModel(lab.species);
+     models.set(lab.species,living);scene.add(living.root);
+    }
     if(!lastLab){
      explorer.visible=ground.visible=ring.visible=innerRing.visible=platform.visible=markers.visible=false;
      renderer.setClearColor('#091520');hover.hidden=true;
@@ -117,14 +124,23 @@ export default function AnatomyScene({lab,atlas,state,onSelect,onProgress,onErro
     else seconds+=Math.min(elapsed,1)*lab.speed;
     if(reset||lastLab?.focus!==lab.focus||!lastState){
      camera.clearViewOffset();
-     const [x,y,z,height,width]={
+     const [x,y,z,height,width]=lab.species==='Human'?{
       Heart:[.021,1.307,.025,.23,.19],Lungs:[0,1.31,0,.44,.36],
       Chest:[0,1.31,0,.61,.51],Body:[0,.86,0,1.92,.85]
+     }[lab.focus]:{
+      Heart:[-.214,-.04,.04,.36,.32],Lungs:[-.19,.075,0,.62,.68],
+      Chest:[-.15,.04,0,.82,1.1],Body:lab.species==='Rabbit'?[-.04,.3,0,1.64,1.84]:[0,.07,0,1.91,2.48]
      }[lab.focus];
      const reserved=lab.focus==='Body' && el.clientHeight>460 ? 160 : 0;
      const framedHeight=height*el.clientHeight/Math.max(1,el.clientHeight-reserved);
      controls.target.set(x,y,z);
-     camera.position.copy(controls.target).add(new T.Vector3(0,0,Math.max(framedHeight,width/camera.aspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))));
+     const distance=Math.max(framedHeight,width/camera.aspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)));
+     const direction=new T.Vector3(0,0,1);
+     if(lab.species!=='Human'){
+      if(lab.focus==='Lungs')direction.set(-.32,1,.45);
+      if(lab.focus==='Body')direction.set(-.21,.09,1);
+     }
+     camera.position.copy(controls.target).addScaledVector(direction.normalize(),distance);
      lastState=s;dirty=true;
     }
     if(lab.speed||dirty||lastLab!==lab){

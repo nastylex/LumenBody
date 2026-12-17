@@ -1,30 +1,34 @@
 import {useState, type MutableRefObject} from 'react'
 import {Activity,ArrowLeft,HeartPulse,Pause,Play,RotateCcw,Wind} from 'lucide-react'
-import {physiology, type Focus} from './physiology'
+import {physiology, profiles, type Species, type Focus} from './physiology'
 import './lab.css'
 
-function Trace({time,signal}:{time:number,signal:'inflation'|'contraction'}){
+function Trace({species,time,signal}:{species:Species,time:number,signal:'inflation'|'contraction'}){
   const points=Array.from({length:161},(_,i)=>{
-    const t=time-(160-i)*(signal==='inflation'?.06:.024)
-    return t<0?'':`${i*1.5},${47-40*physiology(t)[signal]}`
+    const interval=signal==='inflation'?150/profiles[species][1]:270/profiles[species][0]
+    const t=time-(160-i)*interval/160
+    return t<0?'':`${i*1.5},${47-40*physiology(t,species)[signal]}`
   })
   return <svg viewBox="0 0 240 54" aria-hidden="true">
     <polyline fill="none" stroke="currentColor" strokeWidth="2" points={points.join(' ')}/>
-    <circle cx="240" cy={47-40*physiology(time)[signal]} r="3" fill="currentColor"/>
+    <circle cx="240" cy={47-40*physiology(time,species)[signal]} r="3" fill="currentColor"/>
   </svg>
 }
 
-export function LabPanel({report,exit,focus,setFocus,speed,setSpeed,reset}:{
+export function LabPanel({species,choose,report,exit,focus,setFocus,speed,setSpeed,reset}:{
+  species:Species,choose:(s:Species)=>void,
   report:MutableRefObject<(time:number)=>void>,exit:()=>void,focus:Focus,
   setFocus:(value:Focus)=>void,speed:number,setSpeed:(speed:number)=>void,reset:()=>void
 }){
   const [time,setTime]=useState(0)
   report.current=setTime
   const [tempo,setTempo]=useState(1)
-  const v=physiology(time)
+  const v=physiology(time,species)
   return <div className="lab-ui">
     <header><button onClick={exit}><ArrowLeft size={16}/> Explorer</button>
-      <strong>Living body</strong><span>{speed?'● Live':'Paused'} · {time.toFixed(1)} s</span>
+      <select aria-label="Species" value={species} onChange={e=>choose(e.target.value as Species)}>
+        {Object.keys(profiles).map(name=><option key={name}>{name}</option>)}
+      </select><span>{speed?'● Live':'Paused'} · {time.toFixed(1)} s</span>
     </header>
     <nav aria-label="Anatomy focus">{(['Body','Chest','Heart','Lungs'] as const).map(f=>
       <button key={f} aria-pressed={focus===f} onClick={()=>setFocus(f)}>{f}</button>)}</nav>
@@ -33,16 +37,16 @@ export function LabPanel({report,exit,focus,setFocus,speed,setSpeed,reset}:{
       <section>
         <div><HeartPulse size={17}/> Heart rate</div>
         <b>{v.pulse}</b> bpm
-        <Trace time={time} signal="contraction"/>
+        <Trace species={species} time={time} signal="contraction"/>
         <small>{v.contraction>.04?'Contracting':'Relaxing'}</small>
       </section>
       <section>
         <div><Wind size={17}/> Breathing</div>
         <b>{v.rate}</b> breaths/min
-        <Trace time={time} signal="inflation"/>
+        <Trace species={species} time={time} signal="inflation"/>
         <small>{v.inhaling?'Inhaling':'Exhaling'}</small>
       </section>
-      <p>Illustrative motion, lung surfaces and vitals. <a href="/ATTRIBUTION.md" target="_blank" rel="noreferrer">BodyParts3D ↗</a></p>
+      {species==="Human"?<p>Illustrative motion, lung surfaces and vitals. <a href="/ATTRIBUTION.md" target="_blank" rel="noreferrer">BodyParts3D ↗</a></p>:<p>{species} · Illustrative anatomy and simulated resting vitals.</p>}
     </aside>
     <footer>
       <button aria-label="Reset simulation and view" title="Reset simulation and view" onClick={reset}><RotateCcw size={17}/></button>

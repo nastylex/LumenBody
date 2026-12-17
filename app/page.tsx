@@ -12,14 +12,15 @@ import AnatomyScene from './scene';
 import {DEFAULT_VISIBLE,SYSTEMS,EXPLANATIONS,explanation,type Atlas,type Concept,type SceneState,type SystemId,type View} from './anatomy';
  const initial:SceneState={explode:0,visible:DEFAULT_VISIBLE,selected:[],isolate:false,view:'three-quarter',rotate:false,reset:0};
 import {LabPanel} from './lab';
-import type {Focus as LabFocus} from './physiology';
+import type {Focus as LabFocus,Species} from './physiology';
 export default function Home(){
  const detailTitle=useRef<HTMLHeadingElement>(null);
  const [darkMode,setDarkMode]=useState(false);
  const [atlas,setAtlas]=useState<Atlas|null>(null),[state,setState]=useState(initial),[progress,setProgress]=useState(0),[error,setError]=useState(''),[panel,setPanel]=useState<'layers'|'search'|null>(null),[details,setDetails]=useState(false),[query,setQuery]=useState(''),[chosen,setChosen]=useState<Concept|null>(null);
+ const [species,setSpecies]=useState<Species>("Human");
  const [live,setLive]=useState(false),[focus,setFocus]=useState<LabFocus>('Chest'),[speed,setSpeed]=useState(1),[restart,setRestart]=useState(0);
  const report=useRef<(time:number)=>void>(()=>{});
- const enter=()=>{setDetails(false);setPanel(null);setSpeed(matchMedia('(prefers-reduced-motion: reduce)').matches?0:1);setFocus('Chest');setLive(true);};
+ const enter=()=>{setSpecies("Human");setDetails(false);setPanel(null);setSpeed(matchMedia('(prefers-reduced-motion: reduce)').matches?0:1);setFocus('Chest');setLive(true);};
  useEffect(()=>{document.documentElement.classList.toggle('dark',darkMode);document.documentElement.style.colorScheme=darkMode?'dark':'light';return()=>{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';};},[darkMode]);
  useEffect(()=>{const abort=new AbortController();setProgress(0);setError('');setAtlas(null);setChosen(null);setDetails(false);setState({...initial,visible:DEFAULT_VISIBLE});fetch('/models/atlas.json',{signal:abort.signal}).then(r=>{if(!r.ok)throw new Error('The anatomy catalogue could not be loaded.');return r.json();}).then(data=>setAtlas(data as Atlas)).catch(e=>{if(e.name!=='AbortError')setError(e.message);});return()=>abort.abort();},[]);
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(live){if(e.key==='Escape')setLive(false);return;}if(e.key==='/'&&!(e.target instanceof HTMLInputElement)&&!(e.target instanceof HTMLTextAreaElement)){e.preventDefault();setPanel('search');setDetails(false);}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[live]);
@@ -36,8 +37,8 @@ export default function Home(){
  const reset=()=>{setState(s=>({...initial,visible:DEFAULT_VISIBLE,reset:s.reset+1}));setChosen(null);setDetails(false);setPanel(null);};
  const openPanel=(next:'layers'|'search')=>{setDetails(false);setPanel(p=>p===next?null:next);};
  return <main className={live?'studio living':'studio'}>
-  {atlas&&<AnatomyScene lab={live?{focus,speed,reset:restart,report:t=>report.current(t)}:undefined} atlas={atlas} state={{...state,inspectorOpen:details&&selectedParts.length>0}} onSelect={choosePart} onProgress={n=>{setProgress(n);if(n===100)setError('');}} onError={setError}/>}
-  {live?<LabPanel exit={()=>setLive(false)} focus={focus} setFocus={setFocus} speed={speed} setSpeed={setSpeed} report={report} reset={()=>setRestart(n=>n+1)}/>:<>
+  {atlas&&<AnatomyScene lab={live?{species,focus,speed,reset:restart,report:t=>report.current(t)}:undefined} atlas={atlas} state={{...state,inspectorOpen:details&&selectedParts.length>0}} onSelect={choosePart} onProgress={n=>{setProgress(n);if(n===100)setError('');}} onError={setError}/>}
+  {live?<LabPanel species={species} choose={value=>{setSpecies(value);setFocus(value==="Human"?"Chest":"Body");setRestart(n=>n+1)}} exit={()=>setLive(false)} focus={focus} setFocus={setFocus} speed={speed} setSpeed={setSpeed} report={report} reset={()=>setRestart(n=>n+1)}/>:<>
   <div className="vignette"/>
   <button className="enter-lab" disabled={progress<100} onClick={enter}><Activity size={17}/> Living body <ChevronRight size={15}/></button>
   <header className="identity"><div className="eyebrow"><span className="status-dot"/> INTERACTIVE BIOLOGY</div><h1>Lumenbody<Badge variant="outline" className="edition">3D</Badge></h1><div className="identity-meta">{atlas?atlas.parts.length.toLocaleString():'2,234'} modeled pieces <span>·</span> BodyParts3D</div></header>

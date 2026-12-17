@@ -66,3 +66,5 @@
 @media(max-height:560px) and (orientation:landscape){
 .studio .enter-lab{left:14px;transform:none;top:70px}
 }
+.lab-ui select{background:#193643;color:#86f2db;border:1px solid #44777b;border-radius:10px;font-size:15px;font-weight:600;padding:7px 12px;cursor:pointer}
+@media(max-width:400px){.lab-ui select{padding:6px;font-size:13px}}

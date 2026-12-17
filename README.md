@@ -15,9 +15,9 @@ An interactive 3D anatomy explorer built with React, Three.js, and shadcn/ui. Ta
 
 ## Living body
 
-After the atlas loads, select **Living body** for a resting human simulation. Choose Body, Chest, Heart or Lungs, drag to orbit, and scroll or pinch to zoom. Pause, change speed from 0.25× to 2×, or reset the clock and camera. Reduced motion starts paused. Choose Explorer or press Escape to return.
+After the atlas loads, select **Living body** and use the species menu to switch between Human, Dog, Cat and Rabbit. Switching resets the clock and frames the new model. Choose Body, Chest, Heart or Lungs, drag to orbit, and scroll or pinch to zoom. Pause, change speed from 0.25× to 2×, or reset the clock and camera. Reduced motion starts paused. Choose Explorer or press Escape to return.
 
-The graphs show relative contraction and inflation, not ECG or clinical measurements. The model uses animated atlas structures and illustrative translucent lung surfaces around the airway branches. Timing, dimensions and movement are simplified for teaching.
+The graphs show relative contraction and inflation, not ECG or clinical measurements. The animal models are original schematic illustrations of the body, heart, airways and lungs. Their proportions and resting rates are examples, not veterinary measurements. The human model uses animated atlas structures and illustrative translucent lung surfaces around the airway branches. Timing, dimensions and movement are simplified for teaching.
 
 ## Run locally
 
